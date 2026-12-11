@@ -1,6 +1,6 @@
 import type * as readline from "readline/promises";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createReadlineInterface, getValidNumber, isInteger, isWithinRange, validateInput } from "./index.ts";
+import { calculateSum, createReadlineInterface, getValidNumber, isInteger, isWithinRange, validateInput } from "./index.ts";
 
 describe("createReadlineInterface", () => {
   test("標準入力・標準出力を指定して createInterface を呼び出す", () => {
@@ -129,5 +129,19 @@ describe("getValidNumber", () => {
       ["1 ~ 999 の整数を入力してください。"],
       ["1 ~ 999 の整数を入力してください。"],
     ]);
+  });
+});
+
+describe("calculateSum", () => {
+  test.each([
+    { num1: 1, num2: 2, expected: 3 },
+    { num1: 100, num2: 200, expected: 300 },
+    { num1: 1, num2: 1, expected: 2 },
+    { num1: 999, num2: 999, expected: 1998 },
+    { num1: 1, num2: 999, expected: 1000 },
+    { num1: -5, num2: 10, expected: 5 },
+    { num1: 0, num2: 0, expected: 0 },
+  ])("$num1 + $num2 の場合は $expected を返す", ({ num1, num2, expected }) => {
+    expect(calculateSum({ num1, num2 })).toBe(expected);
   });
 });
