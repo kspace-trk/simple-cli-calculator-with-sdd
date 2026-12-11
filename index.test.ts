@@ -1,6 +1,6 @@
 import type * as readline from "readline/promises";
 import { describe, expect, test, vi } from "vitest";
-import { createReadlineInterface, isInteger } from "./index.ts";
+import { createReadlineInterface, isInteger, isWithinRange } from "./index.ts";
 
 describe("createReadlineInterface", () => {
   test("標準入力・標準出力を指定して createInterface を呼び出す", () => {
@@ -42,5 +42,32 @@ describe("isInteger", () => {
     { label: "真偽値", input: true },
   ])("数値以外（$label）の場合は false を返す", ({ input }) => {
     expect(isInteger(input)).toBe(false);
+  });
+});
+
+describe("isWithinRange", () => {
+  test.each([
+    { num: 5, min: 1, max: 10 },
+    { num: 1, min: 1, max: 10 },
+    { num: 10, min: 1, max: 10 },
+    { num: 1, min: 1, max: 999 },
+    { num: 999, min: 1, max: 999 },
+    { num: 0, min: -5, max: 5 },
+    { num: 5.5, min: 1, max: 10 },
+    { num: 3, min: 3, max: 3 },
+  ])("$num が $min ~ $max の範囲内の場合は true を返す", (args) => {
+    expect(isWithinRange(args)).toBe(true);
+  });
+
+  test.each([
+    { num: 0, min: 1, max: 10 },
+    { num: 11, min: 1, max: 10 },
+    { num: 0, min: 1, max: 999 },
+    { num: 1000, min: 1, max: 999 },
+    { num: -6, min: -5, max: 5 },
+    { num: 10.1, min: 1, max: 10 },
+    { num: NaN, min: 1, max: 10 },
+  ])("$num が $min ~ $max の範囲外の場合は false を返す", (args) => {
+    expect(isWithinRange(args)).toBe(false);
   });
 });
