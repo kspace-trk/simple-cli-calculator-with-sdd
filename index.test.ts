@@ -1,6 +1,6 @@
 import type * as readline from "readline/promises";
 import { describe, expect, test, vi } from "vitest";
-import { createReadlineInterface } from "./index.ts";
+import { createReadlineInterface, isInteger } from "./index.ts";
 
 describe("createReadlineInterface", () => {
   test("標準入力・標準出力を指定して createInterface を呼び出す", () => {
@@ -20,5 +20,27 @@ describe("createReadlineInterface", () => {
     const createInterface = vi.fn(() => rl);
 
     expect(createReadlineInterface({ createInterface })).toBe(rl);
+  });
+});
+
+describe("isInteger", () => {
+  test.each([1, 0, -5, 100, 999])("整数 %s の場合は true を返す", (input) => {
+    expect(isInteger(input)).toBe(true);
+  });
+
+  test.each([1.5, -2.3, NaN, Infinity, -Infinity])("整数以外の数値 %s の場合は false を返す", (input) => {
+    expect(isInteger(input)).toBe(false);
+  });
+
+  test.each<{ label: string; input: unknown }>([
+    { label: "数字の文字列 \"1\"", input: "1" },
+    { label: "空文字", input: "" },
+    { label: "null", input: null },
+    { label: "undefined", input: undefined },
+    { label: "オブジェクト", input: {} },
+    { label: "配列", input: [] },
+    { label: "真偽値", input: true },
+  ])("数値以外（$label）の場合は false を返す", ({ input }) => {
+    expect(isInteger(input)).toBe(false);
   });
 });
