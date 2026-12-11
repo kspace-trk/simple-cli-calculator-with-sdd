@@ -8,3 +8,7 @@ export const createReadlineInterface = (
     output: process.stdout,
   });
 };
+
+export const isInteger = (input: unknown): boolean => {
+  return Number.isInteger(input);
+};
