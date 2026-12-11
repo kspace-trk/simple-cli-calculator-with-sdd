@@ -1,6 +1,6 @@
 import type * as readline from "readline/promises";
-import { describe, expect, test, vi } from "vitest";
-import { createReadlineInterface, isInteger, isWithinRange, validateInput } from "./index.ts";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { createReadlineInterface, getValidNumber, isInteger, isWithinRange, validateInput } from "./index.ts";
 
 describe("createReadlineInterface", () => {
   test("標準入力・標準出力を指定して createInterface を呼び出す", () => {
@@ -87,5 +87,47 @@ describe("validateInput", () => {
 
   test.each(["0", "1000", "-1"])("範囲外の整数 %j の場合は「1 ~ 999 の整数を入力してください。」を返す", (input) => {
     expect(validateInput(input)).toEqual({ isValid: false, message: "1 ~ 999 の整数を入力してください。" });
+  });
+});
+
+describe("getValidNumber", () => {
+  const prompt = "一つ目の数字を入力してください......";
+
+  /** 渡した入力を順番に返す readline のモックを作成する */
+  const createReadlineMock = (inputs: string[]) => {
+    const question = vi.fn<(query: string) => Promise<string>>();
+    for (const input of inputs) {
+      question.mockResolvedValueOnce(input);
+    }
+    return { question };
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("最初の入力が正常な場合は、その値を number で返す", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const readline = createReadlineMock(["42"]);
+
+    await expect(getValidNumber({ readline, prompt })).resolves.toBe(42);
+    expect(readline.question).toHaveBeenCalledExactlyOnceWith(prompt);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  test("異常な入力の場合はエラーメッセージを表示し、正常な値が入力されるまで再入力を受け付ける", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const readline = createReadlineMock(["", "abc", "1000", "500"]);
+
+    await expect(getValidNumber({ readline, prompt })).resolves.toBe(500);
+    expect(readline.question).toHaveBeenCalledTimes(4);
+    for (const call of readline.question.mock.calls) {
+      expect(call).toEqual([prompt]);
+    }
+    expect(log.mock.calls).toEqual([
+      ["値を入力してください。"],
+      ["1 ~ 999 の整数を入力してください。"],
+      ["1 ~ 999 の整数を入力してください。"],
+    ]);
   });
 });
