@@ -1,6 +1,6 @@
 import type * as readline from "readline/promises";
 import { describe, expect, test, vi } from "vitest";
-import { createReadlineInterface, isInteger, isWithinRange } from "./index.ts";
+import { createReadlineInterface, isInteger, isWithinRange, validateInput } from "./index.ts";
 
 describe("createReadlineInterface", () => {
   test("標準入力・標準出力を指定して createInterface を呼び出す", () => {
@@ -69,5 +69,23 @@ describe("isWithinRange", () => {
     { num: NaN, min: 1, max: 10 },
   ])("$num が $min ~ $max の範囲外の場合は false を返す", (args) => {
     expect(isWithinRange(args)).toBe(false);
+  });
+});
+
+describe("validateInput", () => {
+  test.each(["1", "500", "999"])("1 ~ 999 の整数 %j の場合は isValid: true を返す", (input) => {
+    expect(validateInput(input)).toEqual({ isValid: true, message: "" });
+  });
+
+  test.each(["", " ", "   ", "\t"])("空（空白のみを含む） %j の場合は「値を入力してください。」を返す", (input) => {
+    expect(validateInput(input)).toEqual({ isValid: false, message: "値を入力してください。" });
+  });
+
+  test.each(["1.5", "abc", "1a", "Infinity"])("整数以外 %j の場合は「1 ~ 999 の整数を入力してください。」を返す", (input) => {
+    expect(validateInput(input)).toEqual({ isValid: false, message: "1 ~ 999 の整数を入力してください。" });
+  });
+
+  test.each(["0", "1000", "-1"])("範囲外の整数 %j の場合は「1 ~ 999 の整数を入力してください。」を返す", (input) => {
+    expect(validateInput(input)).toEqual({ isValid: false, message: "1 ~ 999 の整数を入力してください。" });
   });
 });
