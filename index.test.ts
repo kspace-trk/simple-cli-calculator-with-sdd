@@ -1,6 +1,6 @@
 import type * as readline from "readline/promises";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { calculateSum, createReadlineInterface, getValidNumber, isInteger, isWithinRange, validateInput } from "./index.ts";
+import { calculateSum, createReadlineInterface, getValidNumber, isInteger, isWithinRange, main, validateInput } from "./index.ts";
 
 describe("createReadlineInterface", () => {
   test("標準入力・標準出力を指定して createInterface を呼び出す", () => {
@@ -143,5 +143,67 @@ describe("calculateSum", () => {
     { num1: 0, num2: 0, expected: 0 },
   ])("$num1 + $num2 の場合は $expected を返す", ({ num1, num2, expected }) => {
     expect(calculateSum({ num1, num2 })).toBe(expected);
+  });
+});
+
+describe("main", () => {
+  const firstPrompt = "一つ目の数字を入力してください......";
+  const secondPrompt = "二つ目の数字を入力してください......";
+
+  /** 渡した入力を順番に返す readline interface と、それを返す readline モジュールのモックを作成する */
+  const createReadlineModuleMock = (inputs: string[]) => {
+    const question = vi.fn<(query: string) => Promise<string>>();
+    for (const input of inputs) {
+      question.mockResolvedValueOnce(input);
+    }
+    const close = vi.fn();
+    const createInterface = vi.fn(() => ({ question, close }) as unknown as readline.Interface);
+    return { readlineModule: { createInterface }, question, close };
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("2 つの数字を受け付けて、「合計値は: N です！」を表示する", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { readlineModule, question, close } = createReadlineModuleMock(["3", "4"]);
+
+    await main(readlineModule);
+
+    expect(question.mock.calls).toEqual([[firstPrompt], [secondPrompt]]);
+    expect(log.mock.calls).toEqual([["合計値は: 7 です！"]]);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  test("異常な入力の場合はエラーメッセージを表示し、それぞれ正常な値が入力されるまで再入力を受け付ける", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { readlineModule, question, close } = createReadlineModuleMock(["", "999", "0", "1.5", "1"]);
+
+    await main(readlineModule);
+
+    expect(question.mock.calls).toEqual([
+      [firstPrompt],
+      [firstPrompt],
+      [secondPrompt],
+      [secondPrompt],
+      [secondPrompt],
+    ]);
+    expect(log.mock.calls).toEqual([
+      ["値を入力してください。"],
+      ["1 ~ 999 の整数を入力してください。"],
+      ["1 ~ 999 の整数を入力してください。"],
+      ["合計値は: 1000 です！"],
+    ]);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  test("入力の受け付け中に例外が発生した場合も readline interface を close する", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const { readlineModule, question, close } = createReadlineModuleMock(["3"]);
+    question.mockRejectedValueOnce(new Error("readline was closed"));
+
+    await expect(main(readlineModule)).rejects.toThrow("readline was closed");
+    expect(close).toHaveBeenCalledOnce();
   });
 });
